@@ -136,6 +136,8 @@ that you already have is affected.
 - **`integrate`** lost the mass of a `DiracDelta` with an absolute value, `Max`,
   or `Min` in its argument, or with a scale of unknown sign, and gave 0.
   `DiracDelta(...).expand(diracdelta=True)` was 0 where not all roots are known.
+- **`sympy.stats.P`** of an event with the absolute value or an even power of a
+  function of several variables, such as `P(Abs(X - Y) > 1/2)`, was 0.
 
 ## 0.1.8 (2027-01-01)
 

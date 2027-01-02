@@ -428,7 +428,15 @@ impl PspaceContext for crate::Context {
     }
     fn pspace_probability(&self, ps: &Expr, condition: &Expr) -> Result<Expr> {
         match class(ps)? {
-            C::SingleContinuousPSpace | C::ContinuousPSpace => self.cont_probability(ps, condition),
+            C::SingleContinuousPSpace => match self.extremum_condition(condition)? {
+                Some(condition) => match condition.node() {
+                    Node::Special(Special::True) => Ok(self.one()),
+                    Node::Special(Special::False) => Ok(self.zero()),
+                    _ => self.cont_probability(ps, &condition),
+                },
+                None => self.cont_probability(ps, condition),
+            },
+            C::ContinuousPSpace => self.cont_probability(ps, condition),
             C::SingleDiscretePSpace | C::DiscretePSpace => self.disc_probability(ps, condition),
             C::SingleFinitePSpace => {
                 if self.finite_is_symbolic(&ps.args()[1]) {
@@ -503,12 +511,18 @@ pub(crate) trait PspaceContextInternal {
     /// The probability that all conditions of a group hold that shares random
     /// variables.
     fn joint_condition_probability(&self, ps: &Expr, group: Vec<Expr>) -> Result<Expr>;
+    /// Inequalities that all bound the same expression (or its negative):
+    /// `(X - Y < 1/2) & (Y - X < 1/2)`.
+    fn bounds_of_one_expression(&self, group: &[Expr]) -> Result<Option<(Expr, Vec<Bound>)>>;
+    /// The probability that `expr` satisfies all bounds, from its density.
+    fn expression_probability(&self, ps: &Expr, expr: &Expr, bounds: &[Bound]) -> Result<Expr>;
     /// The density at `z` of the largest (smallest) of independent
     /// continuous variables, `None` if `expr` isn't of this kind.
     fn extremum_density(&self, expr: &Expr, z: &Expr) -> Result<Option<Expr>>;
     /// An inequality with `Max` or `Min` on one side as the conditions on
     /// its arguments: `Max(a, b) < c` is `(a < c) & (b < c)`, and
-    /// `Max(a, b) > c` is `(a > c) | (b > c)`.
+    /// `Max(a, b) > c` is `(a > c) | (b > c)`. `Abs(a)` is `Max(a, -a)`,
+    /// and an even power is bounded as `Abs(a)` is.
     fn extremum_condition(&self, condition: &Expr) -> Result<Option<Expr>>;
     /// `IndependentProductPSpace.probability(condition)`.
     fn product_probability(&self, ps: &Expr, condition: &Expr) -> Result<Expr>;
@@ -573,9 +587,81 @@ impl PspaceContextInternal for crate::Context {
                 let condition = self.and_or(true, group)?;
                 self.pspace_probability(space, &condition)
             }
-            _ => Err(not_implemented(
-                "the probability of several conditions on the same random variables",
-            )),
+            _ => match self.bounds_of_one_expression(&group)? {
+                Some((expr, bounds)) => self.expression_probability(ps, &expr, &bounds),
+                None => Err(not_implemented(
+                    "the probability of several conditions on the same random variables",
+                )),
+            },
+        }
+    }
+    fn bounds_of_one_expression(&self, group: &[Expr]) -> Result<Option<(Expr, Vec<Bound>)>> {
+        let mut common: Option<Expr> = None;
+        let mut bounds = vec![];
+        for condition in group {
+            let Node::Compound(
+                relation @ (Compound::LessThan
+                | Compound::StrictLessThan
+                | Compound::GreaterThan
+                | Compound::StrictGreaterThan),
+                sides,
+            ) = condition.node()
+            else {
+                return Ok(None);
+            };
+            let difference = self.expand(&self.sub(&sides[0], &sides[1])?)?;
+            let (random, fixed): (Vec<_>, Vec<_>) = self
+                .make_add_args(&difference)
+                .into_iter()
+                .partition(|term| !random_symbols(term).is_empty());
+            let (random, fixed) = (self.add(random)?, self.add(fixed)?);
+            let expr = common.get_or_insert_with(|| random.clone());
+            if random == *expr {
+                bounds.push((*relation, true, self.neg(&fixed)?));
+            } else if random == self.expand(&self.neg(expr)?)? {
+                bounds.push((*relation, false, fixed));
+            } else {
+                return Ok(None);
+            }
+        }
+        Ok(common.map(|expr| (expr, bounds)))
+    }
+    fn expression_probability(&self, ps: &Expr, expr: &Expr, bounds: &[Bound]) -> Result<Expr> {
+        let density = self.product_density(ps, expr, true)?;
+        let continuous = random_symbols(expr)
+            .iter()
+            .any(|rv| self.pspace_is_continuous(rv_pspace(rv)) == Some(true));
+        let (law, space, z) = if continuous {
+            (
+                C::ContinuousDistributionHandmade,
+                C::SingleContinuousPSpace,
+                self.real_dummy("z"),
+            )
+        } else {
+            (
+                C::DiscreteDistributionHandmade,
+                C::SingleDiscretePSpace,
+                self.stats_dummy("z", &[(Fact::Integer, true)]),
+            )
+        };
+        let law = self.stats_new(law, vec![density])?;
+        let space = self.stats_new(space, vec![z, law])?;
+        let value = self.pspace_value(&space)?;
+        let conditions = bounds
+            .iter()
+            .map(|(relation, left, bound)| {
+                if *left {
+                    self.relational(*relation, &value, bound)
+                } else {
+                    self.relational(*relation, bound, &value)
+                }
+            })
+            .collect::<Result<Vec<_>>>()?;
+        let condition = self.and_or(true, conditions)?;
+        match condition.node() {
+            Node::Special(Special::True) => Ok(self.one()),
+            Node::Special(Special::False) => Ok(self.zero()),
+            _ => self.pspace_probability(&space, &condition),
         }
     }
     fn extremum_density(&self, expr: &Expr, z: &Expr) -> Result<Option<Expr>> {
@@ -658,12 +744,39 @@ impl PspaceContextInternal for crate::Context {
         };
         let upper = matches!(relation, Compound::LessThan | Compound::StrictLessThan);
         for (side, left) in [(&sides[0], true), (&sides[1], false)] {
-            let Node::Func(kind @ (Func::Max | Func::Min), items) = side.node() else {
+            let other = &sides[usize::from(left)];
+            if let Node::Pow([base, power]) = side.node()
+                && crate::assume::facts(power).even() == Some(true)
+                && crate::assume::facts(power).positive() == Some(true)
+                && crate::assume::facts(other).nonnegative() == Some(true)
+                && random_symbols(side).len() > 1
+                && random_symbols(other).is_empty()
+            {
+                // `u**2 < c` is `Abs(u) < sqrt(c)`.
+                let size = self.func(Func::Abs, std::slice::from_ref(base))?;
+                let bound = self.pow(other, &self.div(&self.one(), power)?)?;
+                let condition = if left {
+                    self.relational(*relation, &size, &bound)
+                } else {
+                    self.relational(*relation, &bound, &size)
+                }?;
+                return self.extremum_condition(&condition);
+            }
+            let Node::Func(kind @ (Func::Max | Func::Min | Func::Abs), items) = side.node() else {
                 continue;
             };
             if random_symbols(side).is_empty() {
                 continue;
             }
+            let (kind, items) = if *kind == Func::Abs {
+                if crate::assume::facts(&items[0]).real() != Some(true) {
+                    continue;
+                }
+                let both = vec![items[0].clone(), self.neg(&items[0])?];
+                (&Func::Max, both)
+            } else {
+                (kind, items.to_vec())
+            };
             let conditions = items
                 .iter()
                 .map(|item| {
@@ -720,8 +833,7 @@ impl PspaceContextInternal for crate::Context {
         let k = *k;
         let expr = self.sub(&a[0], &a[1])?;
         let rvs = random_symbols(&expr);
-        let dens = self.product_density(ps, &expr, true)?;
-        let result = if rvs
+        if rvs
             .iter()
             .any(|rv| self.pspace_is_continuous(rv_pspace(rv)) == Some(true))
         {
@@ -738,20 +850,8 @@ impl PspaceContextInternal for crate::Context {
                 let pdf = self.domain_compute_expectation(&dom, &pdf, Some(&others))?;
                 return self.lambda1(rv_symbol(&expr), &pdf);
             }
-            let dens = self.stats_new(C::ContinuousDistributionHandmade, vec![dens])?;
-            let z = self.real_dummy("z");
-            let space = self.stats_new(C::SingleContinuousPSpace, vec![z, dens])?;
-            let v = self.pspace_value(&space)?;
-            let c = self.relational(k, &v, &self.zero())?;
-            self.pspace_probability(&space, &c)?
-        } else {
-            let dens = self.stats_new(C::DiscreteDistributionHandmade, vec![dens])?;
-            let z = self.stats_dummy("z", &[(Fact::Integer, true)]);
-            let space = self.stats_new(C::SingleDiscretePSpace, vec![z, dens])?;
-            let v = self.pspace_value(&space)?;
-            let c = self.relational(k, &v, &self.zero())?;
-            self.pspace_probability(&space, &c)?
-        };
+        }
+        let result = self.expression_probability(ps, &expr, &[(k, true, self.zero())])?;
         if cond_inv {
             return self.sub(&self.one(), &result);
         }
@@ -804,6 +904,10 @@ impl PspaceContextInternal for crate::Context {
         self.stats_new(space, vec![domain, density])
     }
 }
+
+/// A bound of an expression: the relation, whether the expression is on its
+/// left side, and the other side.
+type Bound = (Compound, bool, Expr);
 
 pub(crate) fn extremum_refusal() -> Error {
     not_implemented("the density of an expression with Max or Min of random variables")
