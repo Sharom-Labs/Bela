@@ -35,8 +35,22 @@ def test_rationalization_evaluates_through_symbolic_order(family, argument, rati
         # U_(1/10) and P_(1/10) are unbounded at -1.
         x = sympy_bela.Symbol("x")
         assert got == x * getattr(sympy_bela, family)(sympy_bela.Rational(1, 10), -1)
+    elif family == "hermite_prob" and argument == 0:
+        # He_n(0) = 2**(n/2)*sqrt(pi)/gamma((1 - n)/2), which is -1 at n = 2:
+        # SymPy has no power of 2.
+        b = sympy_bela
+        value = (
+            b.Integer(2) ** b.Rational(1, 20)
+            * b.sqrt(b.pi)
+            / b.gamma(b.Rational(9, 20))
+        )
+        assert got == b.Symbol("x") * value
     else:
-        assert sympy_bela.srepr(got) == sympy.srepr(run(sympy)), (family, argument, rational)
+        assert sympy_bela.srepr(got) == sympy.srepr(run(sympy)), (
+            family,
+            argument,
+            rational,
+        )
 
 
 @pytest.mark.parametrize(
