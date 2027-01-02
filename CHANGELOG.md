@@ -90,6 +90,8 @@ that you already have is affected.
 - **`series` and `limit`** expose the simple pole of the lower incomplete
   gamma at each order 0, -1, -2, ..., so multiplication by the distance from
   the pole gives a regular expansion.
+- **Ctrl-C** during an integral could make the program run on without end, with
+  more and more memory, instead of stopping it.
 - **`linsolve`** refuses nonfinite coefficients instead of returning tuples
   with an undefined coordinate.
 

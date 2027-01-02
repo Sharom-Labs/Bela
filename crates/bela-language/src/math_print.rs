@@ -168,7 +168,11 @@ impl Session {
                 let (numeric, other): (Vec<_>, Vec<_>) = a.iter().cloned().partition(|e| {
                     e.is_number() || matches!(e.node(), Node::Special(Special::ImaginaryUnit))
                 });
-                if let Ok(coefficient) = self.context.mul(numeric) {
+                // A number times I has its parts above, unless the work was
+                // stopped: then it is the same product again.
+                if let Ok(coefficient) = self.context.mul(numeric)
+                    && coefficient != *e
+                {
                     let mut terms = vec![self.math_expr_print(&coefficient, full)];
                     terms.extend(other.iter().map(|e| self.math_expr_print(e, full)));
                     T::app("Times", terms)
